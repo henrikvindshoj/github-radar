@@ -20,6 +20,11 @@ import {
   readFilterPreferences,
   writeFilterPreferences,
 } from "./lib/filterPreferences";
+import {
+  VIEW_PREFERENCES_STORAGE_KEY,
+  defaultViewPreferences,
+  type ViewPreferences,
+} from "./lib/viewPreferences";
 
 export function App() {
   const token = useToken();
@@ -31,6 +36,9 @@ export function App() {
   const [pipelineFilters, setPipelineFilters] = useState<PipelineFilters>(
     () =>
       readFilterPreferences(PIPELINE_FILTERS_STORAGE_KEY, defaultPipelineFilters),
+  );
+  const [viewPreferences, setViewPreferences] = useState<ViewPreferences>(() =>
+    readFilterPreferences(VIEW_PREFERENCES_STORAGE_KEY, defaultViewPreferences),
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
@@ -46,6 +54,9 @@ export function App() {
   useEffect(() => {
     writeFilterPreferences(PIPELINE_FILTERS_STORAGE_KEY, pipelineFilters);
   }, [pipelineFilters]);
+  useEffect(() => {
+    writeFilterPreferences(VIEW_PREFERENCES_STORAGE_KEY, viewPreferences);
+  }, [viewPreferences]);
 
   const handleSummary = useCallback(
     (s: { isFetching: boolean; lastUpdated: number }) => {
@@ -62,9 +73,13 @@ export function App() {
 
   const showFirstRunGate = !token;
   const showSettingsGate = settingsOpen;
+  const compact = viewPreferences.compact;
+  // Compact mode parks the header and filters off-screen; a strip at the top
+  // edge (or keyboard focus inside them) slides them back in.
+  const chromeHidden = compact && view === "prs";
 
-  return (
-    <div className="min-h-screen flex flex-col">
+  const chrome = (
+    <>
       <Header
         view={view}
         onViewChange={setView}
@@ -74,8 +89,18 @@ export function App() {
         onRefresh={handleRefresh}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenConfig={() => setConfigOpen(true)}
+        compact={compact}
+        onToggleCompact={() =>
+          setViewPreferences((prev) => ({ ...prev, compact: !prev.compact }))
+        }
       />
-      <main className="mx-auto w-full flex-1 px-4 py-6 space-y-6">
+      <div
+        className={
+          chromeHidden
+            ? "border-b border-slate-200 bg-white/90 px-4 py-2 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
+            : "mx-auto w-full px-4 pt-6"
+        }
+      >
         {view === "prs" ? (
           <FilterBar
             filters={filters}
@@ -90,11 +115,33 @@ export function App() {
             viewerKnown={Boolean(viewer)}
           />
         )}
+      </div>
+    </>
+  );
 
+  return (
+    <div className="min-h-screen flex flex-col">
+      {chromeHidden ? (
+        <div className="group fixed inset-x-0 top-0 z-20">
+          <div className="absolute inset-x-0 top-0 -translate-y-full transition-transform duration-200 ease-out group-hover:translate-y-0 group-focus-within:translate-y-0 motion-reduce:transition-none">
+            {chrome}
+          </div>
+          <div className="h-2 w-full" aria-hidden />
+        </div>
+      ) : (
+        chrome
+      )}
+
+      <main
+        className={
+          "mx-auto w-full flex-1 px-4 " + (chromeHidden ? "pt-3 pb-6" : "py-6")
+        }
+      >
         {token ? (
           view === "prs" ? (
             <Dashboard
               filters={filters}
+              compact={compact}
               viewer={viewer}
               onSummaryChange={handleSummary}
               refreshSignal={refreshSignal}

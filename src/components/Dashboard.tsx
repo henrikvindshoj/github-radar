@@ -6,10 +6,12 @@ import { useConfig } from "../config/configStore";
 import { matchesFilters, type Filters } from "../lib/filters";
 import { useCollapsedGroups } from "../lib/collapsedGroups";
 import { useIgnoredPrs } from "../lib/ignoredPrs";
+import { CompactBoard } from "./CompactBoard";
 import { RepoSection } from "./RepoSection";
 
 interface DashboardProps {
   filters: Filters;
+  compact: boolean;
   viewer: string | null;
   onSummaryChange: (s: { isFetching: boolean; lastUpdated: number }) => void;
   refreshSignal: number;
@@ -17,6 +19,7 @@ interface DashboardProps {
 
 export function Dashboard({
   filters,
+  compact,
   viewer,
   onSummaryChange,
   refreshSignal,
@@ -25,15 +28,18 @@ export function Dashboard({
   const { ignored, isIgnored, toggleIgnored } = useIgnoredPrs();
   const { groups, repos } = useConfig();
 
+  // Compact view hides the group headings, so a collapsed group there would
+  // silently drop PRs; every repo loads instead.
   const disabledKeys = useMemo(() => {
     const set = new Set<string>();
+    if (compact) return set;
     for (const g of groups) {
       if (isCollapsed(g.name)) {
         for (const r of g.repos) set.add(repoKey(r));
       }
     }
     return set;
-  }, [isCollapsed, groups]);
+  }, [isCollapsed, groups, compact]);
 
   const { entries, busy, refresh } = useAllPullRequests(repos, disabledKeys);
 
@@ -59,6 +65,19 @@ export function Dashboard({
     consumedRefresh.current = refreshSignal;
     refresh();
   }, [refreshSignal, refresh]);
+
+  if (compact) {
+    return (
+      <CompactBoard
+        groups={groups}
+        entryByKey={entryByKey}
+        filters={filters}
+        viewer={viewer}
+        ignored={ignored}
+        onToggleIgnore={toggleIgnored}
+      />
+    );
+  }
 
   return (
     <div className="space-y-10">

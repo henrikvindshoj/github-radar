@@ -141,6 +141,20 @@ The list is truncated to everything **up to and including the first run that rea
 - Lightweight count queries followed by 25-PR cursor pages, rotated across repos; per-repo errors are isolated
 - Status derivation lives in [`src/lib/status.ts`](src/lib/status.ts) and drives the colored status bar on each card
 
+## Compact view
+
+The **Compact** button in the header strips the PR board down to an overview: the header and filter bar slide off the top edge (hover the top of the window, or tab into them, to bring them back), group and repo headings disappear, and every PR flows through one continuous grid in configuration order.
+
+Each compact card keeps only the essentials: status colour bar, author avatar, title, `repo #number`, its group, age, Ready/Draft state, the checks/review/merge icons and the ignore button. Branch names, diff counts and comment counts are left to the full board.
+
+Collapsed groups are ignored in compact view -- the headings are gone, so every configured repository loads. Repo load failures collapse into one line above the list with a Retry action. The choice is remembered per browser and applies to the Pull requests view only.
+
+## Spotting new pull requests
+
+Pull requests opened recently get a blue card background and a **New** badge on both the full and compact boards, so a glance after a meeting shows what turned up while you were away.
+
+The window is set with **New within** in the PR filter bar -- `Off`, `1h`, `2h`, `4h` (default), `8h`, `12h` or `24h` -- and is remembered per browser in `localStorage` under `ghpr.newPrHours`. Any value from 0 to 168 hours is accepted if you set that key by hand (for example `2.5`), and the menu then shows it alongside the presets. Cards age out on their own: the board re-checks the window every minute without waiting for a refresh.
+
 ## Ignoring pull requests
 
 Every PR card has an eye button that hides that pull request from the board. Ignored PRs are remembered per browser (`localStorage`, keyed by the PR's GraphQL node id) and stay out of the repo counters.

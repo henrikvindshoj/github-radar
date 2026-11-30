@@ -1,6 +1,7 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { GitBranch, MessageSquare, ExternalLink, CheckCircle2, GitMerge, Eye, EyeOff } from "lucide-react";
+import { GitBranch, MessageSquare, ExternalLink, CheckCircle2, GitMerge, Eye, EyeOff, Sparkles } from "lucide-react";
 import type { PullRequestNode } from "../lib/github";
+import { useIsNewPr } from "../lib/newPrs";
 import { deriveStatus } from "../lib/status";
 import { StatusFooter } from "./StatusFooter";
 
@@ -24,13 +25,17 @@ function plusMinus(additions: number, deletions: number) {
 
 export function PrCard({ pr, owner, name, ignored, onToggleIgnore }: PrCardProps) {
   const status = deriveStatus(pr);
+  const isNew = useIsNewPr()(pr.createdAt);
   const age = formatDistanceToNowStrict(new Date(pr.createdAt), { addSuffix: true });
   const updated = formatDistanceToNowStrict(new Date(pr.updatedAt), { addSuffix: true });
 
   return (
     <article
       className={
-        "card flex flex-col overflow-hidden transition-colors hover:border-slate-300 dark:hover:border-slate-700" +
+        "card flex flex-col overflow-hidden transition-colors " +
+        (isNew
+          ? "border-sky-300 bg-sky-50 hover:border-sky-400 dark:border-sky-800 dark:bg-sky-950/40 dark:hover:border-sky-700"
+          : "hover:border-slate-300 dark:hover:border-slate-700") +
         (ignored ? " opacity-60" : "")
       }
     >
@@ -71,6 +76,15 @@ export function PrCard({ pr, owner, name, ignored, onToggleIgnore }: PrCardProps
                 title={status.readyToMerge ? "Approved, checks passing and mergeable; GitHub verifies final merge requirements" : "Review approved; check CI and merge status before merging"}>
                 {status.readyToMerge ? <GitMerge className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
                 {status.readyToMerge ? "Ready to merge" : "Approved"}
+              </span>
+            )}
+            {isNew && (
+              <span
+                className="pill bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+                title={`Opened ${age}`}
+              >
+                <Sparkles className="h-3 w-3" />
+                New
               </span>
             )}
             {pr.isDraft && (

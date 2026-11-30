@@ -1,5 +1,12 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { Settings, Radar, GitPullRequest, Rocket, SlidersHorizontal } from "lucide-react";
+import {
+  Settings,
+  Radar,
+  GitPullRequest,
+  Rocket,
+  SlidersHorizontal,
+  Minimize2,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { RefreshControl } from "./RefreshControl";
 
@@ -14,6 +21,8 @@ interface HeaderProps {
   onRefresh: () => void;
   onOpenSettings: () => void;
   onOpenConfig: () => void;
+  compact: boolean;
+  onToggleCompact: () => void;
 }
 
 interface NavTabProps {
@@ -60,6 +69,8 @@ export function Header({
   onRefresh,
   onOpenSettings,
   onOpenConfig,
+  compact,
+  onToggleCompact,
 }: HeaderProps) {
   useTicker(15_000);
   const updatedLabel =
@@ -103,6 +114,28 @@ export function Header({
           </span>
 
           <RefreshControl isFetching={isFetching} onRefresh={onRefresh} />
+
+          {view === "prs" && (
+            <button
+              type="button"
+              onClick={onToggleCompact}
+              aria-pressed={compact}
+              className={
+                "inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium leading-none shadow-sm " +
+                (compact
+                  ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
+                  : "border-slate-300 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800")
+              }
+              title={
+                compact
+                  ? "Leave compact view"
+                  : "Compact view: essentials only, chrome hidden until you hover the top edge"
+              }
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Compact</span>
+            </button>
+          )}
 
           <button
             type="button"
