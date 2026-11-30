@@ -52,3 +52,17 @@ test('needs review shows non-draft PRs waiting on required reviewers', () => {
     assert.equal(matchesFilters(pr({ reviewDecision: 'REVIEW_REQUIRED', ...changes }), filters, 'me'), false);
   }
 });
+
+test('ignored PRs are hidden until show ignored is on, and never hide other PRs', () => {
+  const candidates = [pr({ id: 'noisy' }), pr({ id: 'kept' })];
+  const ignored = new Set(['noisy']);
+  const visible = (filters: typeof defaultFilters) =>
+    candidates.filter(candidate => matchesFilters(candidate, filters, 'me', ignored)).map(candidate => candidate.id);
+  assert.deepEqual(visible(defaultFilters), ['kept']);
+  assert.deepEqual(visible({ ...defaultFilters, showIgnored: true }), ['noisy', 'kept']);
+  // Without an ignore set, or with an unrelated one, nothing is hidden.
+  assert.deepEqual(candidates.filter(candidate => matchesFilters(candidate, defaultFilters, 'me')).map(c => c.id), ['noisy', 'kept']);
+  assert.deepEqual(candidates.filter(candidate => matchesFilters(candidate, defaultFilters, 'me', new Set(['other']))).map(c => c.id), ['noisy', 'kept']);
+  // Showing ignored PRs does not override the other filters.
+  assert.equal(matchesFilters(pr({ id: 'noisy', isDraft: true }), { ...defaultFilters, showIgnored: true, hideDrafts: true }, 'me', ignored), false);
+});

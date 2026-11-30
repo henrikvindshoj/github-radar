@@ -6,6 +6,7 @@ export interface Filters {
   onlyMine: boolean;
   failingOnly: boolean;
   needsReview: boolean;
+  showIgnored: boolean;
 }
 
 export const defaultFilters: Filters = {
@@ -14,13 +15,16 @@ export const defaultFilters: Filters = {
   onlyMine: false,
   failingOnly: false,
   needsReview: false,
+  showIgnored: false,
 };
 
 export function matchesFilters(
   pr: PullRequestNode,
   filters: Filters,
   viewer: string | null,
+  ignored?: ReadonlySet<string>,
 ): boolean {
+  if (!filters.showIgnored && ignored?.has(pr.id)) return false;
   const isMine = Boolean(viewer && pr.author?.login.toLowerCase() === viewer.toLowerCase());
   if (filters.hideDrafts && pr.isDraft) return false;
   if (filters.onlyMine) {

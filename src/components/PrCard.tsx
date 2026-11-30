@@ -1,5 +1,5 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { GitBranch, MessageSquare, ExternalLink, CheckCircle2, GitMerge } from "lucide-react";
+import { GitBranch, MessageSquare, ExternalLink, CheckCircle2, GitMerge, Eye, EyeOff } from "lucide-react";
 import type { PullRequestNode } from "../lib/github";
 import { deriveStatus } from "../lib/status";
 import { StatusFooter } from "./StatusFooter";
@@ -8,6 +8,8 @@ interface PrCardProps {
   pr: PullRequestNode;
   owner: string;
   name: string;
+  ignored: boolean;
+  onToggleIgnore: () => void;
 }
 
 function plusMinus(additions: number, deletions: number) {
@@ -20,13 +22,18 @@ function plusMinus(additions: number, deletions: number) {
   );
 }
 
-export function PrCard({ pr, owner, name }: PrCardProps) {
+export function PrCard({ pr, owner, name, ignored, onToggleIgnore }: PrCardProps) {
   const status = deriveStatus(pr);
   const age = formatDistanceToNowStrict(new Date(pr.createdAt), { addSuffix: true });
   const updated = formatDistanceToNowStrict(new Date(pr.updatedAt), { addSuffix: true });
 
   return (
-    <article className="card flex flex-col overflow-hidden transition-colors hover:border-slate-300 dark:hover:border-slate-700">
+    <article
+      className={
+        "card flex flex-col overflow-hidden transition-colors hover:border-slate-300 dark:hover:border-slate-700" +
+        (ignored ? " opacity-60" : "")
+      }
+    >
       <header className="flex items-start gap-2 p-3">
         {pr.author?.avatarUrl ? (
           <img
@@ -71,8 +78,26 @@ export function PrCard({ pr, owner, name }: PrCardProps) {
                 Draft
               </span>
             )}
+            {ignored && (
+              <span
+                className="pill bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                title={'Hidden unless "Show ignored" is on'}
+              >
+                Ignored
+              </span>
+            )}
           </div>
         </div>
+        <button
+          type="button"
+          onClick={onToggleIgnore}
+          aria-pressed={ignored}
+          aria-label={ignored ? "Stop ignoring this pull request" : "Ignore this pull request"}
+          title={ignored ? "Stop ignoring this pull request" : "Hide this pull request from the board"}
+          className="flex-shrink-0 rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+        >
+          {ignored ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+        </button>
       </header>
 
       <div className="px-3 pb-3 space-y-1.5">

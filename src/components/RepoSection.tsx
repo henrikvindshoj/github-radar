@@ -8,14 +8,17 @@ interface RepoSectionProps {
   entry: RepoQuery;
   filters: Filters;
   viewer: string | null;
+  isIgnored: (prId: string) => boolean;
+  onToggleIgnore: (prId: string) => void;
 }
 
-export function RepoSection({ entry, filters, viewer }: RepoSectionProps) {
+export function RepoSection({ entry, filters, viewer, isIgnored, onToggleIgnore }: RepoSectionProps) {
   const { repo, query, progress, incomplete } = entry;
   const repoUrl = `https://github.com/${repo.owner}/${repo.name}`;
 
   const allPrs = query.data?.pullRequests.nodes ?? [];
-  const filteredPrs = allPrs.filter((pr) => matchesFilters(pr, filters, viewer));
+  const ignoredIds = new Set(allPrs.filter((pr) => isIgnored(pr.id)).map((pr) => pr.id));
+  const filteredPrs = allPrs.filter((pr) => matchesFilters(pr, filters, viewer, ignoredIds));
   const isCollapsed = query.isSuccess && allPrs.length === 0;
 
   return (
@@ -93,7 +96,14 @@ export function RepoSection({ entry, filters, viewer }: RepoSectionProps) {
       {query.isSuccess && filteredPrs.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
           {filteredPrs.map((pr) => (
-            <PrCard key={pr.id} pr={pr} owner={repo.owner} name={repo.name} />
+            <PrCard
+              key={pr.id}
+              pr={pr}
+              owner={repo.owner}
+              name={repo.name}
+              ignored={ignoredIds.has(pr.id)}
+              onToggleIgnore={() => onToggleIgnore(pr.id)}
+            />
           ))}
         </div>
       )}
