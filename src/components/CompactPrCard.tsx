@@ -1,6 +1,7 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { ExternalLink, Eye, EyeOff, GitMerge } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, GitMerge, Sparkles } from "lucide-react";
 import type { CompactPrItem } from "../lib/compactBoard";
+import { useIsNewPr } from "../lib/newPrs";
 import { deriveStatus, statusColorClass, statusLabel } from "../lib/status";
 import {
   CheckIcon,
@@ -19,6 +20,7 @@ interface CompactPrCardProps {
 export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
   const { pr, repo, group, ignored } = item;
   const status = deriveStatus(pr);
+  const isNew = useIsNewPr()(pr.createdAt);
   const age = formatDistanceToNowStrict(new Date(pr.createdAt));
   const opened = formatDistanceToNowStrict(new Date(pr.createdAt), { addSuffix: true });
   const updated = formatDistanceToNowStrict(new Date(pr.updatedAt), { addSuffix: true });
@@ -26,7 +28,10 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
   return (
     <article
       className={
-        "card group/card flex overflow-hidden transition-colors hover:border-slate-300 dark:hover:border-slate-700" +
+        "card group/card flex overflow-hidden transition-colors " +
+        (isNew
+          ? "border-sky-300 bg-sky-50 hover:border-sky-400 dark:border-sky-800 dark:bg-sky-950/40 dark:hover:border-sky-700"
+          : "hover:border-slate-300 dark:hover:border-slate-700") +
         (ignored ? " opacity-60" : "")
       }
     >
@@ -65,6 +70,15 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
             >
               <GitMerge className="h-3 w-3" />
               Ready
+            </span>
+          )}
+          {isNew && (
+            <span
+              className="pill flex-shrink-0 bg-sky-100 px-1.5 py-0 text-xs text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+              title={`Opened ${opened}`}
+            >
+              <Sparkles className="h-3 w-3" />
+              New
             </span>
           )}
           {pr.isDraft && (

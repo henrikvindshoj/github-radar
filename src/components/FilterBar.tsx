@@ -1,5 +1,10 @@
-import { Search, X } from "lucide-react";
+import { Search, Sparkles, X } from "lucide-react";
 import type { Filters } from "../lib/filters";
+import {
+  NEW_PR_HOUR_OPTIONS,
+  newPrHoursLabel,
+  useNewPrHours,
+} from "../lib/newPrs";
 
 interface FilterBarProps {
   filters: Filters;
@@ -38,6 +43,7 @@ function Toggle({ label, active, onToggle, disabled, title }: ToggleProps) {
 
 export function FilterBar({ filters, onChange, viewerKnown, ignoredCount }: FilterBarProps) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
+  const { hours: newPrHours, set: setNewPrHours } = useNewPrHours();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -92,6 +98,28 @@ export function FilterBar({ filters, onChange, viewerKnown, ignoredCount }: Filt
         onToggle={() => set({ needsReview: !filters.needsReview })}
         title="Show only open PRs still waiting on required reviewers"
       />
+      <label
+        className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white py-1 pl-3 pr-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+        title="Pull requests opened within this window are highlighted as new"
+      >
+        <Sparkles className="h-3.5 w-3.5 text-sky-500" />
+        <span>New within</span>
+        <select
+          value={String(newPrHours)}
+          onChange={(e) => setNewPrHours(Number(e.target.value))}
+          aria-label="Highlight pull requests opened within"
+          className="cursor-pointer rounded bg-transparent py-0 pl-1 pr-5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-slate-500 dark:bg-slate-900"
+        >
+          {(NEW_PR_HOUR_OPTIONS.includes(newPrHours)
+            ? NEW_PR_HOUR_OPTIONS
+            : [...NEW_PR_HOUR_OPTIONS, newPrHours].sort((a, b) => a - b)
+          ).map((hours) => (
+            <option key={hours} value={hours}>
+              {newPrHoursLabel(hours)}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }
