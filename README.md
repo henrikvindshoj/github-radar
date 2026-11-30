@@ -141,6 +141,14 @@ The list is truncated to everything **up to and including the first run that rea
 - Lightweight count queries followed by 25-PR cursor pages, rotated across repos; per-repo errors are isolated
 - Status derivation lives in [`src/lib/status.ts`](src/lib/status.ts) and drives the colored status bar on each card
 
+## Ignoring pull requests
+
+Every PR card has an eye button that hides that pull request from the board. Ignored PRs are remembered per browser (`localStorage`, keyed by the PR's GraphQL node id) and stay out of the repo counters.
+
+Turn on **Show ignored** in the PR filter bar to bring them back, dimmed and badged, so you can un-ignore them; the toggle shows how many are currently ignored. The other filters still apply while it is on.
+
+At startup the stored ids are resolved in one batched query and every pull request that is no longer open is forgotten, so the list cannot grow without bound. If that lookup fails, nothing is dropped and the next start tries again.
+
 ## Status semantics
 
 | Color | Meaning |

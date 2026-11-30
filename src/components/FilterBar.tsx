@@ -5,6 +5,7 @@ interface FilterBarProps {
   filters: Filters;
   onChange: (next: Filters) => void;
   viewerKnown: boolean;
+  ignoredCount: number;
 }
 
 interface ToggleProps {
@@ -35,7 +36,7 @@ function Toggle({ label, active, onToggle, disabled, title }: ToggleProps) {
   );
 }
 
-export function FilterBar({ filters, onChange, viewerKnown }: FilterBarProps) {
+export function FilterBar({ filters, onChange, viewerKnown, ignoredCount }: FilterBarProps) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
 
   return (
@@ -78,6 +79,12 @@ export function FilterBar({ filters, onChange, viewerKnown }: FilterBarProps) {
         onToggle={() => set({ failingOnly: !filters.failingOnly })}
         disabled={!viewerKnown}
         title="Show other people's non-draft PRs awaiting review, excluding those you have already approved or requested changes on"
+      />
+      <Toggle
+        label={ignoredCount > 0 ? `Show ignored (${ignoredCount})` : "Show ignored"}
+        active={filters.showIgnored}
+        onToggle={() => set({ showIgnored: !filters.showIgnored })}
+        title="Reveal pull requests you have ignored so you can un-ignore them"
       />
       <Toggle
         label="Needs review"

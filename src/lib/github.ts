@@ -188,3 +188,31 @@ export async function fetchPullRequestPage(owner: string, name: string, cursor: 
   if (data.repository.isArchived) return { ...summary, nodes: [], totalCount: 0, pageInfo: { hasNextPage: false, endCursor: null } };
   return { nameWithOwner: data.repository.nameWithOwner, url: data.repository.url, ...data.repository.pullRequests };
 }
+
+export type PullRequestState = "OPEN" | "CLOSED" | "MERGED";
+
+/** How many node ids one state lookup asks for; GitHub allows up to 100. */
+const STATE_BATCH_SIZE = 50;
+
+/**
+ * Resolves pull requests by node id. Ids that no longer resolve are absent from
+ * the result rather than reported as closed.
+ */
+export async function fetchPullRequestStates(ids: readonly string[], token: string, signal?: AbortSignal): Promise<Record<string, PullRequestState>> {
+  const states: Record<string, PullRequestState> = {};
+  for (let offset = 0; offset < ids.length; offset += STATE_BATCH_SIZE) {
+    signal?.throwIfAborted();
+    const batch = ids.slice(offset, offset + STATE_BATCH_SIZE);
+    const data = await graphql<{ nodes: Array<{ __typename?: string; id?: string; state?: PullRequestState } | null> }>(`
+      query PullRequestStates($ids: [ID!]!) {
+        nodes(ids: $ids) {
+          __typename
+          ... on PullRequest { id state }
+        }
+      }`, { ids: batch }, token, signal);
+    for (const node of data.nodes ?? []) {
+      if (node?.__typename === "PullRequest" && node.id && node.state) states[node.id] = node.state;
+    }
+  }
+  return states;
+}

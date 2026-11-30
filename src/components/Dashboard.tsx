@@ -5,6 +5,7 @@ import { repoKey } from "../config/schema";
 import { useConfig } from "../config/configStore";
 import { matchesFilters, type Filters } from "../lib/filters";
 import { useCollapsedGroups } from "../lib/collapsedGroups";
+import { useIgnoredPrs } from "../lib/ignoredPrs";
 import { RepoSection } from "./RepoSection";
 
 interface DashboardProps {
@@ -21,6 +22,7 @@ export function Dashboard({
   refreshSignal,
 }: DashboardProps) {
   const { isCollapsed, toggle } = useCollapsedGroups();
+  const { ignored, isIgnored, toggleIgnored } = useIgnoredPrs();
   const { groups, repos } = useConfig();
 
   const disabledKeys = useMemo(() => {
@@ -69,7 +71,7 @@ export function Dashboard({
           : group.repos
               .map((repo) => entryByKey.get(repoKey(repo)))
               .filter((e): e is RepoQuery => Boolean(e))
-              .filter((e) => hasContentToRender(e, filters, viewer));
+              .filter((e) => hasContentToRender(e, filters, viewer, ignored));
 
         const showBody = !collapsed && visibleEntries.length > 0;
 
@@ -101,6 +103,8 @@ export function Dashboard({
                     entry={entry}
                     filters={filters}
                     viewer={viewer}
+                    isIgnored={isIgnored}
+                    onToggleIgnore={toggleIgnored}
                   />
                 ))}
               </div>
@@ -116,11 +120,12 @@ function hasContentToRender(
   entry: RepoQuery,
   filters: Filters,
   viewer: string | null,
+  ignored: ReadonlySet<string>,
 ): boolean {
   const q = entry.query;
   if (q.data) {
     const nodes = q.data?.pullRequests.nodes ?? [];
-    return nodes.some((pr) => matchesFilters(pr, filters, viewer));
+    return nodes.some((pr) => matchesFilters(pr, filters, viewer, ignored));
   }
   return true;
 }

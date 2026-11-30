@@ -7,6 +7,8 @@ import { PipelineFilterBar } from "./components/PipelineFilterBar";
 import { TokenGate } from "./components/TokenGate";
 import { ConfigEditor } from "./components/ConfigEditor";
 import { useToken, useViewer } from "./lib/token";
+import { useIgnoredPrCleanup } from "./hooks/useIgnoredPrCleanup";
+import { useIgnoredPrs } from "./lib/ignoredPrs";
 import { defaultFilters, type Filters } from "./lib/filters";
 import {
   defaultPipelineFilters,
@@ -34,6 +36,9 @@ export function App() {
   const [configOpen, setConfigOpen] = useState(false);
   const [summary, setSummary] = useState({ isFetching: false, lastUpdated: 0 });
   const [refreshSignal, setRefreshSignal] = useState(0);
+
+  useIgnoredPrCleanup();
+  const { ignored } = useIgnoredPrs();
 
   useEffect(() => {
     writeFilterPreferences(FILTERS_STORAGE_KEY, filters);
@@ -76,6 +81,7 @@ export function App() {
             filters={filters}
             onChange={setFilters}
             viewerKnown={Boolean(viewer)}
+            ignoredCount={ignored.size}
           />
         ) : (
           <PipelineFilterBar
