@@ -1,9 +1,10 @@
 # GitHub Radar
 
-A GoCD-inspired dashboard for personal use. Two views, switchable from the header:
+A GoCD-inspired dashboard for personal use. Three views, switchable from the header:
 
 - **Pull requests** — open PRs across a fixed list of repos, grouped by repo, with per-PR status (CI checks, review decision, mergeability).
 - **Pipelines** — recent GitHub Actions workflow runs across repos, so you can see at a glance which changes are deployed to PROD and which are still **awaiting deployment** or **running**.
+- **Statistics** — how long merged PRs spent in each lifecycle state (draft, waiting for review, in review, waiting to merge) over a chosen period.
 
 Fully static React + TypeScript SPA. Talks directly to the GitHub GraphQL + REST APIs from the browser using a personal access token stored in `localStorage`. The monitored repos/pipelines are configured per browser and also stored in `localStorage`, so different users can run their own setup independently. No backend.
 
@@ -158,6 +159,27 @@ At startup the stored ids are resolved in one batched query and every pull reque
 | red | Any required check failing |
 | orange | Changes requested by reviewer |
 | gray | Draft, or no signals available |
+
+## Pull request statistics
+
+The **Statistics** view measures pull requests that were **merged** inside a period you pick, so every duration is complete. Choose either a rolling window — last 7, 30 or 90 days — or a specific calendar month from the last 24. Picking the current month works and is labelled as still in progress, since its numbers keep moving. The period is a whole-day, UTC range, so it does not shift with your timezone.
+
+Each merged PR is split into four states:
+
+| State | From | To |
+| --- | --- | --- |
+| Draft | opened as a draft, plus any later convert-to-draft | ready for review |
+| Waiting for review | first time it became ready | first review by someone other than the author |
+| In review | first review | last approval |
+| Waiting to merge | last approval | merged |
+
+**Total time to merge** is measured straight from opened to merged, never summed from the segments. A PR that was never reviewed waits for review until it merges; one that was reviewed but never approved stays in review until it merges. Both are counted, not dropped.
+
+**No Dependabot** leaves Dependabot's pull requests out of the numbers; **Only mine** keeps just your own. Both filter the pull requests after they are loaded, so they do not change how many are fetched per repo.
+
+Numbers are **median and p90**, reported per repo, per group and overall. Each state samples only the PRs it applies to — a PR that was never a draft is not a zero-length draft — so the per-state counts differ and the bar segments do not add up to the total. Self-reviews and pending reviews do not start the review clock. Repos scoped to a `team` count only that team's authors, exactly as the Pull requests view does.
+
+Up to 200 merged PRs are loaded per repo (8 pages of 25), newest first; the page says so when a repo has more. A closed month is cached for a day since it can no longer change; rolling windows and the current month use the normal 15-minute cache. **Refresh** reloads the current period.
 
 ## Rolling refresh
 

@@ -1,9 +1,9 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { Settings, Radar, GitPullRequest, Rocket, SlidersHorizontal } from "lucide-react";
+import { Settings, Radar, GitPullRequest, Rocket, ChartNoAxesColumn, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { RefreshControl } from "./RefreshControl";
 
-export type RadarView = "prs" | "pipelines";
+export type RadarView = "prs" | "pipelines" | "stats";
 
 interface HeaderProps {
   view: RadarView;
@@ -87,6 +87,12 @@ export function Header({
             onClick={() => onViewChange("pipelines")}
             icon={<Rocket className="h-3.5 w-3.5" />}
             label="Pipelines"
+          />
+          <NavTab
+            active={view === "stats"}
+            onClick={() => onViewChange("stats")}
+            icon={<ChartNoAxesColumn className="h-3.5 w-3.5" />}
+            label="Statistics"
           />
         </nav>
 

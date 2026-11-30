@@ -1,5 +1,6 @@
 export const FILTERS_STORAGE_KEY = "ghpr.filters";
 export const PIPELINE_FILTERS_STORAGE_KEY = "ghpr.pipelineFilters";
+export const STATS_FILTERS_STORAGE_KEY = "ghpr.statsFilters";
 
 type PreferenceStorage = Pick<Storage, "getItem" | "setItem">;
 

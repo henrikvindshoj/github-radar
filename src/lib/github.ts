@@ -121,8 +121,12 @@ const PR_FIELDS = `
           }
 `;
 
+function prSearch(owner: string, name: string, qualifiers: readonly string[], members?: readonly string[]): string {
+  return [`repo:${owner}/${name}`, "is:pr", ...qualifiers, "sort:updated-desc", ...(members ?? []).map(m => `author:${m}`)].join(" ");
+}
+
 function teamSearch(owner: string, name: string, members: readonly string[]): string {
-  return [`repo:${owner}/${name}`, "is:pr", "is:open", "archived:false", "sort:updated-desc", ...members.map(m => `author:${m}`)].join(" ");
+  return prSearch(owner, name, ["is:open", "archived:false"], members);
 }
 
 export async function fetchPullRequestCounts(targets: readonly PullRequestCountTarget[], token: string, signal?: AbortSignal): Promise<Record<string, number>> {
@@ -215,4 +219,91 @@ export async function fetchPullRequestStates(ids: readonly string[], token: stri
     }
   }
   return states;
+}
+
+/** An inclusive whole-day merge window; `until` is absent for an open-ended rolling window. */
+export interface MergedRange {
+  since: string;
+  until?: string;
+}
+
+export type ReviewState = "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED" | "PENDING";
+
+/** The subset of PR timeline items the statistics page derives state durations from. */
+export interface TimelineEvent {
+  __typename: "ReadyForReviewEvent" | "ConvertToDraftEvent" | "PullRequestReview" | string;
+  createdAt?: string;
+  submittedAt?: string | null;
+  state?: ReviewState;
+  author?: { login: string } | null;
+}
+
+export interface MergedPullRequestNode {
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  createdAt: string;
+  mergedAt: string;
+  author: { login: string; avatarUrl: string } | null;
+  timelineItems: { nodes: TimelineEvent[]; pageInfo: { hasNextPage: boolean } };
+}
+
+export interface MergedPullRequestPage {
+  nodes: MergedPullRequestNode[];
+  totalCount: number;
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+}
+
+const MERGED_PR_FIELDS = `
+          id
+          number
+          title
+          url
+          createdAt
+          mergedAt
+          author {
+            login
+            avatarUrl
+          }
+          timelineItems(first: 100, itemTypes: [READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT, PULL_REQUEST_REVIEW]) {
+            pageInfo {
+              hasNextPage
+            }
+            nodes {
+              __typename
+              ... on ReadyForReviewEvent { createdAt }
+              ... on ConvertToDraftEvent { createdAt }
+              ... on PullRequestReview {
+                submittedAt
+                state
+                author {
+                  login
+                }
+              }
+            }
+          }
+`;
+
+/** GitHub search rejects millisecond timestamps, so both bounds are inclusive `YYYY-MM-DD` days. */
+function mergedQualifier(range: MergedRange): string {
+  return range.until ? `merged:${range.since}..${range.until}` : `merged:>=${range.since}`;
+}
+
+export async function fetchMergedPullRequestPage(owner: string, name: string, range: MergedRange, cursor: string | null, members?: readonly string[], token?: string, signal?: AbortSignal): Promise<MergedPullRequestPage> {
+  signal?.throwIfAborted();
+  if (members && !members.length) return { nodes: [], totalCount: 0, pageInfo: { hasNextPage: false, endCursor: null } };
+  type SearchNode = (MergedPullRequestNode & { __typename: "PullRequest" }) | { __typename: string };
+  const data = await graphql<{ search: { nodes: SearchNode[]; issueCount: number; pageInfo: MergedPullRequestPage["pageInfo"] } }>(`
+    query MergedPRPage($q: String!, $cursor: String) {
+      search(query: $q, type: ISSUE, first: 25, after: $cursor) {
+        issueCount pageInfo { hasNextPage endCursor }
+        nodes { __typename ... on PullRequest { ${MERGED_PR_FIELDS} } }
+      }
+    }`, { q: prSearch(owner, name, ["is:merged", mergedQualifier(range)], members), cursor }, token ?? getToken() ?? "", signal);
+  return {
+    nodes: data.search.nodes.filter((node): node is MergedPullRequestNode & { __typename: "PullRequest" } => node.__typename === "PullRequest"),
+    totalCount: data.search.issueCount,
+    pageInfo: data.search.pageInfo,
+  };
 }
