@@ -1,0 +1,109 @@
+import ftplib
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+spec = importlib.util.spec_from_file_location("deploy", Path(__file__).parents[1] / "deploy_simply.py")
+deploy = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(deploy)
+
+
+class FakeFTP:
+    def __init__(self):
+        self.files = {"assets/old.js": b"old build", ".htaccess": b"host settings"}
+        self.renames = []
+        self.directories = {"/github-radar", "/github-radar/assets"}
+
+    def cwd(self, path):
+        if path not in self.directories:
+            raise ftplib.error_perm("550 missing directory")
+
+    def mkd(self, path):
+        if "/github-radar/" + path in self.directories:
+            raise ftplib.error_perm("550 already exists")
+        self.directories.add("/github-radar/" + path)
+
+    def storbinary(self, command, source):
+        self.files[command.removeprefix("STOR ")] = source.read()
+
+    def rename(self, source, target):
+        self.renames.append(target)
+        self.files[target] = self.files.pop(source)
+
+    def retrbinary(self, command, callback):
+        callback(self.files[command.removeprefix("RETR ")])
+
+
+class DeploymentTests(unittest.TestCase):
+    def make_build(self, root):
+        (root / "assets").mkdir()
+        (root / "assets/new.js").write_bytes(b"new build")
+        (root / "index.html").write_bytes(b"<html>new build</html>")
+        (root / "radar.svg").write_bytes(b"icon")
+
+    def test_requires_explicit_dedicated_folder(self):
+        for value in ["", "/", "/public_html", "/other-site", "github-radar", "/../github-radar", "/x//github-radar", "/x\n/github-radar"]:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                deploy.remote_directory(value)
+        self.assertEqual(deploy.remote_directory("/github-radar/"), "/github-radar")
+        self.assertEqual(deploy.remote_directory("/public_html/github-radar"), "/public_html/github-radar")
+
+    def test_uploads_html_last_and_preserves_old_assets_and_host_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            ftp = FakeFTP()
+            deploy.upload_build(ftp, root, "/github-radar", deploy.build_files(root))
+            self.assertEqual(ftp.renames[-1], "index.html")
+            self.assertEqual(ftp.files["index.html"], (root / "index.html").read_bytes())
+            self.assertEqual(ftp.files["assets/old.js"], b"old build")
+            self.assertEqual(ftp.files[".htaccess"], b"host settings")
+            self.assertFalse(any("radar-upload-" in name for name in ftp.files))
+
+    def test_failed_asset_upload_leaves_live_html_intact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            ftp = FakeFTP()
+            ftp.files["index.html"] = b"old index"
+            with patch.object(ftp, "storbinary", side_effect=OSError("connection lost")):
+                with self.assertRaises(OSError):
+                    deploy.upload_build(ftp, root, "/github-radar", deploy.build_files(root))
+            self.assertEqual(ftp.files["index.html"], b"old index")
+
+    def test_missing_target_fails_before_upload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            ftp = FakeFTP()
+            with self.assertRaises(ftplib.error_perm):
+                deploy.upload_build(ftp, root, "/missing/github-radar", deploy.build_files(root))
+            self.assertEqual(ftp.renames, [])
+
+    def test_hidden_files_and_symlinks_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            (root / ".env").write_text("not for upload")
+            with self.assertRaises(ValueError):
+                deploy.build_files(root)
+            (root / ".env").unlink()
+            (root / "linked.js").symlink_to(root / "assets/new.js")
+            with self.assertRaises(ValueError):
+                deploy.build_files(root)
+
+    def test_failed_https_preflight_never_connects_to_ftp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            with patch.dict("os.environ", {"SIMPLY_FTP_USERNAME": "example", "SIMPLY_FTP_PASSWORD": "example", "SIMPLY_REMOTE_DIR": "/github-radar"}), patch.object(deploy, "Path", return_value=root), patch.object(deploy, "fetch_index", side_effect=OSError("invalid certificate")), patch.object(deploy.ftplib, "FTP_TLS") as ftp:
+                with self.assertRaises(OSError):
+                    deploy.main()
+                ftp.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -9,8 +9,10 @@ Fully static React + TypeScript SPA. Talks directly to the GitHub GraphQL + REST
 
 ## Setup
 
+Use Node.js 24 (`nvm use` if you use nvm), matching CI and the existing TypeScript test runner.
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -133,6 +135,10 @@ The list is truncated to everything **up to and including the first run that rea
 - `npm run build` -- typecheck + production build to `dist/`
 - `npm run preview` -- serve the production build
 - `npm run typecheck` -- TS only, no emit
+
+## CI and deployment
+
+[CI and deploy](.github/workflows/ci.yml) runs the existing unit tests, deployment safeguards, and production build on pull requests to `main` and pushes to `main`. Successful main builds retain only `dist/` as a short-lived Actions artifact. Once explicitly enabled, main builds deploy the public site to Simply.com over verified FTPS. See the [deployment guide](docs/deployment.md) for the one-time hosting, DNS, HTTPS, and credential setup.
 
 ## Architecture
 

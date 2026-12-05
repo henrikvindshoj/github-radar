@@ -147,3 +147,6 @@ vite.config.ts.timestamp-*
 
 # Local planning artifacts
 docs/superpowers/
+
+# Python deployment script caches
+__pycache__/
