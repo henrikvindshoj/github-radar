@@ -36,6 +36,9 @@ class FakeFTP:
     def retrbinary(self, command, callback):
         callback(self.files[command.removeprefix("RETR ")])
 
+    def delete(self, path):
+        self.files.pop(path, None)
+
 
 class DeploymentTests(unittest.TestCase):
     def make_build(self, root):
@@ -82,6 +85,27 @@ class DeploymentTests(unittest.TestCase):
             with self.assertRaises(ftplib.error_perm):
                 deploy.upload_build(ftp, root, "/missing/github-radar", deploy.build_files(root))
             self.assertEqual(ftp.renames, [])
+
+    def test_failed_rename_cleans_only_its_staging_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            ftp = FakeFTP()
+            ftp.files["index.html"] = b"old index"
+            before = dict(ftp.files)
+            with patch.object(ftp, "rename", side_effect=ftplib.error_perm("550 rename denied")):
+                with self.assertRaises(ftplib.error_perm):
+                    deploy.upload_build(ftp, root, "/github-radar", deploy.build_files(root))
+            self.assertEqual(ftp.files, before)
+
+    def test_cleanup_failure_does_not_mask_original_upload_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            ftp = FakeFTP()
+            with patch.object(ftp, "storbinary", side_effect=OSError("upload failed")), patch.object(ftp, "delete", side_effect=OSError("cleanup failed")):
+                with self.assertRaisesRegex(OSError, "upload failed"):
+                    deploy.upload_build(ftp, root, "/github-radar", deploy.build_files(root))
 
     def test_hidden_files_and_symlinks_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

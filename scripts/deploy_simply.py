@@ -81,10 +81,18 @@ def upload_build(ftp, root, target, files):
                 ftp.cwd(target)
             existing_directories.add(name)
         temporary = str(parent / ("radar-upload-" + uuid.uuid4().hex + ".tmp"))
-        with (root / relative).open("rb") as source:
-            ftp.storbinary("STOR " + temporary, source)
-        # If rename-overwrite is unsupported, fail and leave the live file intact.
-        ftp.rename(temporary, relative)
+        try:
+            with (root / relative).open("rb") as source:
+                ftp.storbinary("STOR " + temporary, source)
+            # If rename-overwrite is unsupported, leave the live file intact.
+            ftp.rename(temporary, relative)
+        except Exception:
+            try:
+                # Remove only this attempt's staging file, never live files.
+                ftp.delete(temporary)
+            except Exception:
+                pass  # A broken connection can also prevent best-effort cleanup.
+            raise
 
     downloaded = io.BytesIO()
     ftp.retrbinary("RETR index.html", downloaded.write)

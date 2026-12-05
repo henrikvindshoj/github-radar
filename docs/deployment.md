@@ -51,7 +51,7 @@ The enable variable must be at repository level because GitHub evaluates the dep
 1. Pull requests to `main`, main pushes, and manual runs install the lockfile with `npm ci`, run the existing tests plus Python deployment tests, build the site, and validate the complete dist file set before artifact packaging can omit hidden paths.
 2. Successful main builds upload only `dist/` to a seven-day Actions artifact. No deploy job runs for PRs or other branches; no hosting secrets enter the build job.
 3. With the opt-in enabled, the `production` job downloads that same run's tested artifact and refuses a commit that is no longer the current main head. Actions are pinned to commit SHAs; checkout credentials are not persisted; the workflow token has only `contents: read`.
-4. A public HTTPS preflight must return 200 with a valid certificate before any upload. The script uploads into the existing dedicated folder, stages each file before renaming it, publishes `index.html` last, and never deletes remote files. Old hashed assets and host-managed files such as `.htaccess` and `/.well-known/` remain intact.
+4. A public HTTPS preflight must return 200 with a valid certificate before any upload. The script uploads into the existing dedicated folder, stages each file before renaming it, publishes `index.html` last, and never deletes existing remote files. Failed uploads attempt to remove only their own temporary staging file. Old hashed assets and host-managed files such as `.htaccess` and `/.well-known/` remain intact.
 5. The uploaded HTML is read back over FTPS, then compared byte-for-byte with the public HTTPS response. Redirects are rejected before following them. Cache transformations or invalid TLS also fail verification. Provider exception text is omitted from logs to avoid exposing account details.
 
 Main deployments are not interrupted by newer pushes. GitHub concurrency keeps one active and one pending run; rapid pushes may replace a pending run, so the latest main state is what deploys. The site should not cache `index.html` for a long time. Hashed assets can use long cache lifetimes.
@@ -64,7 +64,7 @@ Set `SIMPLY_DEPLOY_ENABLED=false` to stop future deployments (this does not stop
 
 ## Validation and limits
 
-The existing 62 app tests and production build passed with Node.js 24. Eight deployment safeguards are tested using a simulated FTP connection and isolated network checks. Live FTPS credentials, product folder mapping, and the repaired HTTPS certificate are still required before an end-to-end deployment can be verified.
+The existing 62 app tests and production build passed with Node.js 24. Ten deployment safeguards are tested using a simulated FTP connection and isolated network checks, including staging-file cleanup after a failed transfer or rename. Live FTPS credentials, product folder mapping, and the repaired HTTPS certificate are still required before an end-to-end deployment can be verified.
 
 The existing dependency audit reports vulnerabilities, including a high-severity Zod resource-exhaustion advisory in production dependencies. Dependency upgrades are not included in this deployment change; review them separately. This audit finding does not indicate that a token was exposed.
 
