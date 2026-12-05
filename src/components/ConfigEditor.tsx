@@ -36,7 +36,7 @@ export function ConfigEditor({ onClose }: ConfigEditorProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4">
       <div className="card w-full max-w-3xl p-6 max-h-[90vh] flex flex-col">
         <div className="flex items-center gap-2 mb-1">
           <SlidersHorizontal className="h-5 w-5 text-slate-500" />
@@ -55,7 +55,7 @@ export function ConfigEditor({ onClose }: ConfigEditorProps) {
         </p>
 
         <div className="rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 p-3 mb-4 flex gap-2">
-          <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-600 flex-shrink-0" />
+          <AlertTriangle className="h-4 w-4 mt-0.5 text-amber-600 shrink-0" />
           <p className="text-xs text-amber-800 dark:text-amber-200">
             Edit the JSON below. Each repo needs an{" "}
             <code className="font-mono">owner</code> and{" "}
@@ -75,7 +75,7 @@ export function ConfigEditor({ onClose }: ConfigEditorProps) {
               setValue(e.target.value);
               setUsingDefault(false);
             }}
-            className="block w-full flex-1 min-h-[40vh] resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-mono leading-relaxed shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 dark:border-slate-700 dark:bg-slate-800"
+            className="block w-full flex-1 min-h-[40vh] resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-mono leading-relaxed shadow-xs focus:border-slate-500 focus:outline-hidden focus:ring-1 focus:ring-slate-500 dark:border-slate-700 dark:bg-slate-800"
           />
 
           {error && (
@@ -103,7 +103,7 @@ export function ConfigEditor({ onClose }: ConfigEditorProps) {
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white shadow-xs hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
               >
                 Save configuration
               </button>

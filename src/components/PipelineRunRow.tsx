@@ -49,7 +49,7 @@ export function PipelineRunRow({ run, prodEnvironment }: PipelineRunRowProps) {
   return (
     <article className="flex items-stretch overflow-hidden transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
       <div
-        className={`w-1 flex-shrink-0 ${pipelineColorClass(state)}`}
+        className={`w-1 shrink-0 ${pipelineColorClass(state)}`}
         aria-hidden
       />
       <div className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5">
@@ -70,7 +70,7 @@ export function PipelineRunRow({ run, prodEnvironment }: PipelineRunRowProps) {
             <span className="font-mono">#{run.run_number}</span>
             <span aria-hidden>&middot;</span>
             <span className="inline-flex items-center gap-1 min-w-0">
-              <GitBranch className="h-3 w-3 flex-shrink-0" />
+              <GitBranch className="h-3 w-3 shrink-0" />
               <span className="font-mono truncate">
                 {run.head_branch ?? "?"}
               </span>
@@ -81,7 +81,7 @@ export function PipelineRunRow({ run, prodEnvironment }: PipelineRunRowProps) {
                 <img
                   src={run.actor.avatar_url}
                   alt={run.actor.login}
-                  className="h-3.5 w-3.5 rounded-full flex-shrink-0"
+                  className="h-3.5 w-3.5 rounded-full shrink-0"
                   loading="lazy"
                 />
               ) : null}
@@ -90,7 +90,7 @@ export function PipelineRunRow({ run, prodEnvironment }: PipelineRunRowProps) {
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-0.5 text-right flex-shrink-0">
+        <div className="flex flex-col items-end gap-0.5 text-right shrink-0">
           <span className={`pill ${pipelineBadgeClass(state)}`}>
             <StateIcon state={state} />
             {label}

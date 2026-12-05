@@ -44,11 +44,11 @@ export function PrCard({ pr, owner, name, ignored, onToggleIgnore }: PrCardProps
           <img
             src={pr.author.avatarUrl}
             alt={pr.author.login}
-            className="h-7 w-7 rounded-full flex-shrink-0 mt-0.5"
+            className="h-7 w-7 rounded-full shrink-0 mt-0.5"
             loading="lazy"
           />
         ) : (
-          <div className="h-7 w-7 rounded-full bg-slate-200 dark:bg-slate-700 flex-shrink-0 mt-0.5" />
+          <div className="h-7 w-7 rounded-full bg-slate-200 dark:bg-slate-700 shrink-0 mt-0.5" />
         )}
         <div className="min-w-0 flex-1">
           <a
@@ -108,7 +108,7 @@ export function PrCard({ pr, owner, name, ignored, onToggleIgnore }: PrCardProps
           aria-pressed={ignored}
           aria-label={ignored ? "Stop ignoring this pull request" : "Ignore this pull request"}
           title={ignored ? "Stop ignoring this pull request" : "Hide this pull request from the board"}
-          className="flex-shrink-0 rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          className="shrink-0 rounded-sm p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
         >
           {ignored ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
         </button>
@@ -116,7 +116,7 @@ export function PrCard({ pr, owner, name, ignored, onToggleIgnore }: PrCardProps
 
       <div className="px-3 pb-3 space-y-1.5">
         <div className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 min-w-0">
-          <GitBranch className="h-3 w-3 flex-shrink-0" />
+          <GitBranch className="h-3 w-3 shrink-0" />
           <span className="font-mono truncate" title={`${pr.headRefName} -> ${pr.baseRefName}`}>
             {pr.headRefName}
             <span className="mx-1 text-slate-400">&rarr;</span>
