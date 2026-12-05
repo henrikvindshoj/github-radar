@@ -1,11 +1,15 @@
 # GitHub Radar
 
+Available at **[https://github-radar.vindshoej.dk/](https://github-radar.vindshoej.dk/)**.
+
 A GoCD-inspired dashboard for personal use. Two views, switchable from the header:
 
 - **Pull requests** — open PRs across a fixed list of repos, grouped by repo, with per-PR status (CI checks, review decision, mergeability).
 - **Pipelines** — recent GitHub Actions workflow runs across repos, so you can see at a glance which changes are deployed to PROD and which are still **awaiting deployment** or **running**.
 
-Fully static React + TypeScript SPA. Talks directly to the GitHub GraphQL + REST APIs from the browser using a personal access token stored in `localStorage`. The monitored repos/pipelines are configured per browser and also stored in `localStorage`, so different users can run their own setup independently. No backend.
+Fully static React + TypeScript SPA with no backend. The hosting server is used only to serve the static HTML, JavaScript, CSS, and other assets.
+
+**No application data is saved on the hosting server.** Your GitHub personal access token, repository and pipeline configuration, and preferences are stored locally in your browser's `localStorage`. Your browser calls GitHub's GraphQL and REST APIs directly; your token and GitHub API responses are not sent to the hosting server. Each browser keeps its own independent setup.
 
 ## Setup
 
