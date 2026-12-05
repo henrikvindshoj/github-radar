@@ -49,7 +49,29 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("The public HTTPS hostname must not redirect.")
 
 
-def fetch_public_file(relative=""):
+CSP_CONFIG = Path(__file__).resolve().parents[1] / "deploy/simply/radar-csp.conf"
+
+
+class ContentSecurityPolicyError(ValueError):
+    pass
+
+
+def verify_content_security_policy(headers):
+    # Proxies may combine multiple enforcing CSP fields into a comma-separated list.
+    directive = re.search(
+        r'^\s*Header always add Content-Security-Policy "([^"\n]+)"$',
+        CSP_CONFIG.read_text(encoding="utf-8"), re.MULTILINE,
+    )
+    if not directive:
+        raise ContentSecurityPolicyError("Invalid repository CSP configuration.")
+    policies = headers.get_all("Content-Security-Policy", [])
+    if not any(directive[1] == policy.strip() for value in policies for policy in value.split(",")):
+        raise ContentSecurityPolicyError(
+            "Install the block from deploy/simply/radar-csp.conf in the Radar subdomain's .htaccess."
+        )
+
+
+def fetch_public_file(relative="", *, require_csp=False):
     expected_url = SITE_URL + relative
     request = urllib.request.Request(
         expected_url + "?deployment=" + uuid.uuid4().hex,
@@ -61,11 +83,13 @@ def fetch_public_file(relative=""):
     with opener.open(request, timeout=30) as response:
         if response.status != 200 or response.url.split("?", 1)[0] != expected_url:
             raise ValueError("The public HTTPS hostname must serve the site directly.")
+        if require_csp:
+            verify_content_security_policy(response.headers)
         return response.read()
 
 
 def fetch_index():
-    return fetch_public_file()
+    return fetch_public_file(require_csp=True)
 
 
 def verify_target_mapping(ftp, target):
@@ -148,6 +172,9 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--check-build", action="store_true", help="Validate dist without credentials or network access")
         main(check_build=parser.parse_args().check_build)
+    except ContentSecurityPolicyError as error:
+        print(f"Deployment failed. {error}", file=sys.stderr)
+        sys.exit(1)
     except Exception:
         # Provider errors can contain account details. Never log exception bodies.
         print("Deployment failed. Check production settings, the dedicated folder, FTPS access, and HTTPS. No credential details were logged.", file=sys.stderr)

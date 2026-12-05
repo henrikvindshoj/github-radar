@@ -21,6 +21,14 @@ Target: **https://github-radar.vindshoej.dk/**. The owner selected existing Simp
 
 Provider references: [subdomain folders](https://www.simply.com/en/support/faq/general/111-setting-up-subdomains/), [FTPS settings](https://www.simply.com/en/support/faq/ftp/76-setting-up-ftp-and-ftps/), and [HTTPS protection](https://www.simply.com/en/support/faq/general/123-https-ssl-protection/).
 
+### Browser security policy
+
+Before deploying, append the [Apache header block](../deploy/simply/radar-csp.conf) to the existing `.htaccess` in the dedicated Radar subdomain folder. Create the file there if needed. Keep the existing hosting directives. Apache applies the block when serving `index.html`, including requests to the site root.
+
+Check the public response with `curl -sS -D - -o /dev/null https://github-radar.vindshoej.dk/`. It must include the enforcing `Content-Security-Policy` from the block. The deployment checks this before opening FTPS and again after publishing. For a future policy change, add the new header alongside the old one before deploying, then remove the old one after verification.
+
+The browser loads scripts and styles from Radar, calls the GitHub API, and displays images from Radar and GitHub's avatar service. Radar handles its forms in JavaScript. The policy blocks native form submissions and embedding the page in a frame. Browser token persistence works across restarts.
+
 ## One-time GitHub setup
 
 Under repository **Settings > Environments**, create `production`. Restrict deployment branches to **main only**. Add required reviewers if you want manual approval for every deployment; otherwise successful main builds deploy automatically once enabled.

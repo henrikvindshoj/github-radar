@@ -1,3 +1,4 @@
+from email.message import Message
 import ftplib
 import importlib.util
 from pathlib import Path
@@ -139,6 +140,30 @@ class DeploymentTests(unittest.TestCase):
                 (root / ".env").write_text("not for upload")
                 with self.assertRaises(ValueError):
                     deploy.main(check_build=True)
+
+    def test_index_requires_enforcing_csp_but_mapping_probe_does_not(self):
+        headers = Message()
+        policy = (
+            "default-src 'none'; script-src 'self'; style-src 'self'; "
+            "img-src 'self' https://avatars.githubusercontent.com; connect-src https://api.github.com; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        )
+        with patch.object(deploy.urllib.request, "build_opener") as build_opener:
+            response = build_opener.return_value.open.return_value.__enter__.return_value
+            response.status = 200
+            response.url = deploy.SITE_URL
+            response.headers = headers
+            response.read.return_value = b"contents"
+            headers["Content-Security-Policy-Report-Only"] = policy
+            headers["Content-Security-Policy"] = "default-src *"
+            with self.assertRaises(deploy.ContentSecurityPolicyError):
+                deploy.fetch_index()
+            # A second enforcing policy can coexist with existing hosting rules.
+            headers["Content-Security-Policy"] = "object-src 'none', " + policy
+            self.assertEqual(deploy.fetch_index(), b"contents")
+            del headers["Content-Security-Policy"]
+            response.url += "probe.txt"
+            self.assertEqual(deploy.fetch_public_file("probe.txt"), b"contents")
 
     def test_redirect_handler_rejects_redirect_before_following(self):
         handler = deploy.NoRedirect()
