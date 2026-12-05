@@ -146,6 +146,23 @@ class DeploymentTests(unittest.TestCase):
             with self.subTest(destination=destination), self.assertRaises(ValueError):
                 handler.redirect_request(None, None, 302, "Found", {}, destination)
 
+    def test_target_mapping_probe_matches_https_and_is_removed(self):
+        ftp = FakeFTP()
+        before = dict(ftp.files)
+        with patch.object(deploy, "fetch_public_file", side_effect=lambda path: ftp.files[path]) as fetch:
+            deploy.verify_target_mapping(ftp, "/github-radar")
+        self.assertTrue(fetch.call_args.args[0].startswith("radar-target-check-"))
+        self.assertEqual(ftp.files, before)
+
+    def test_wrong_target_mapping_preserves_live_files_and_removes_probe(self):
+        ftp = FakeFTP()
+        before = dict(ftp.files)
+        with patch.object(deploy, "fetch_public_file", return_value=b"different folder"):
+            with self.assertRaises(ValueError):
+                deploy.verify_target_mapping(ftp, "/github-radar")
+        self.assertEqual(ftp.files, before)
+        self.assertEqual(ftp.renames, [])
+
 
 if __name__ == "__main__":
     unittest.main()

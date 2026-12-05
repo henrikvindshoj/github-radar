@@ -49,18 +49,36 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("The public HTTPS hostname must not redirect.")
 
 
-def fetch_index():
+def fetch_public_file(relative=""):
+    expected_url = SITE_URL + relative
     request = urllib.request.Request(
-        SITE_URL + "?deployment=" + uuid.uuid4().hex,
+        expected_url + "?deployment=" + uuid.uuid4().hex,
         headers={"Cache-Control": "no-cache"},
     )
     opener = urllib.request.build_opener(
         urllib.request.HTTPSHandler(context=ssl.create_default_context()), NoRedirect()
     )
     with opener.open(request, timeout=30) as response:
-        if response.status != 200 or response.url.split("?", 1)[0] != SITE_URL:
+        if response.status != 200 or response.url.split("?", 1)[0] != expected_url:
             raise ValueError("The public HTTPS hostname must serve the site directly.")
         return response.read()
+
+
+def fetch_index():
+    return fetch_public_file()
+
+
+def verify_target_mapping(ftp, target):
+    ftp.cwd(target)
+    probe = "radar-target-check-" + uuid.uuid4().hex + ".txt"
+    content = uuid.uuid4().hex.encode("ascii")
+    try:
+        ftp.storbinary("STOR " + probe, io.BytesIO(content))
+        if fetch_public_file(probe) != content:
+            raise ValueError("The FTP folder does not map to the intended HTTPS hostname.")
+    finally:
+        # Only this new random probe is removed; no live build is touched.
+        ftp.delete(probe)
 
 
 def upload_build(ftp, root, target, files):
@@ -118,6 +136,7 @@ def main(check_build=False):
         ftp.login(username, ftp_password)
         ftp.prot_p()  # Encrypt the data connection as well as credentials.
         ftp.set_pasv(True)
+        verify_target_mapping(ftp, target)
         upload_build(ftp, root, target, files)
     if hashlib.sha256(fetch_index()).digest() != hashlib.sha256((root / "index.html").read_bytes()).digest():
         raise ValueError("The public HTTPS site does not match the deployed build.")
