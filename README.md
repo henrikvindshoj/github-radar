@@ -11,16 +11,25 @@ Fully static React + TypeScript SPA with no backend. The hosting server is used 
 
 **No application data is saved on the hosting server.** Your GitHub personal access token, repository and pipeline configuration, and preferences are stored locally in your browser's `localStorage`. Your browser calls GitHub's GraphQL and REST APIs directly; your token and GitHub API responses are not sent to the hosting server. Each browser keeps its own independent setup.
 
-## Setup
+## Run locally
 
-Use Node.js 24 (`nvm use` if you use nvm), matching CI and the existing TypeScript test runner.
+Install Git and Node.js 24, then clone the repository and open its folder:
+
+```bash
+git clone https://github.com/henrikvindshoj/github-radar.git
+cd github-radar
+```
+
+If you use nvm, run `nvm use` to select the version in `.nvmrc`. Install the dependencies and start the local development server:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the printed URL, paste a fine-grained GitHub PAT into the first-run dialog, and you're in.
+Open the local URL printed in the terminal, usually [http://localhost:5173](http://localhost:5173). Paste a fine-grained GitHub personal access token into the first-run dialog using the permissions below. Your token and settings stay in this browser's storage for the local site, separately from the hosted application.
+
+Keep the terminal running while you use the app. Press `Ctrl+C` to stop the development server.
 
 ### Required PAT scopes
 
