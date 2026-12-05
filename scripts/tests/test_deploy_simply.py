@@ -104,6 +104,24 @@ class DeploymentTests(unittest.TestCase):
                     deploy.main()
                 ftp.assert_not_called()
 
+    def test_build_validation_needs_no_credentials_or_network(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_build(root)
+            with patch.dict("os.environ", {}, clear=True), patch.object(deploy, "Path", return_value=root), patch.object(deploy, "fetch_index") as fetch, patch.object(deploy.ftplib, "FTP_TLS") as ftp:
+                deploy.main(check_build=True)
+                fetch.assert_not_called()
+                ftp.assert_not_called()
+                (root / ".env").write_text("not for upload")
+                with self.assertRaises(ValueError):
+                    deploy.main(check_build=True)
+
+    def test_redirect_handler_rejects_redirect_before_following(self):
+        handler = deploy.NoRedirect()
+        for destination in ["https://other.example/", "http://github-radar.vindshoej.dk/", deploy.SITE_URL]:
+            with self.subTest(destination=destination), self.assertRaises(ValueError):
+                handler.redirect_request(None, None, 302, "Found", {}, destination)
+
 
 if __name__ == "__main__":
     unittest.main()

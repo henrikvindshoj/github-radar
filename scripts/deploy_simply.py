@@ -1,6 +1,7 @@
 """Upload a tested static build to a dedicated Simply.com folder over FTPS."""
 
 import ftplib
+import argparse
 import hashlib
 import io
 import os
@@ -43,12 +44,20 @@ def build_files(root):
     return sorted(files, key=lambda p: (p == "index.html", p))
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("The public HTTPS hostname must not redirect.")
+
+
 def fetch_index():
     request = urllib.request.Request(
         SITE_URL + "?deployment=" + uuid.uuid4().hex,
         headers={"Cache-Control": "no-cache"},
     )
-    with urllib.request.urlopen(request, timeout=30, context=ssl.create_default_context()) as response:
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()), NoRedirect()
+    )
+    with opener.open(request, timeout=30) as response:
         if response.status != 200 or response.url.split("?", 1)[0] != SITE_URL:
             raise ValueError("The public HTTPS hostname must serve the site directly.")
         return response.read()
@@ -83,14 +92,17 @@ def upload_build(ftp, root, target, files):
         raise ValueError("The uploaded index failed verification.")
 
 
-def main():
+def main(check_build=False):
+    root = Path("dist")
+    files = build_files(root)
+    if check_build:
+        print("Build file validation passed; no credentials or network access required.")
+        return
     username = os.environ.get("SIMPLY_FTP_USERNAME", "")
     ftp_password = os.environ.get("SIMPLY_FTP_PASSWORD", "")
     if not username or not ftp_password:
         raise ValueError("Configure the production environment FTPS secrets before deployment.")
     target = remote_directory(os.environ.get("SIMPLY_REMOTE_DIR", ""))
-    root = Path("dist")
-    files = build_files(root)
     # Refuse to upload while the intended public hostname has invalid HTTPS.
     fetch_index()
     with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
@@ -106,7 +118,9 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--check-build", action="store_true", help="Validate dist without credentials or network access")
+        main(check_build=parser.parse_args().check_build)
     except Exception:
         # Provider errors can contain account details. Never log exception bodies.
         print("Deployment failed. Check production settings, the dedicated folder, FTPS access, and HTTPS. No credential details were logged.", file=sys.stderr)

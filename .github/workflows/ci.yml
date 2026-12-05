@@ -44,6 +44,9 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      - name: Validate files before artifact upload
+        run: python3 scripts/deploy_simply.py --check-build
+
       - name: Save main build
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -52,6 +55,7 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+          overwrite: true # Allow full reruns to replace this run's artifact.
 
   deploy:
     name: Deploy to Simply.com
