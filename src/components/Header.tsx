@@ -121,7 +121,7 @@ export function Header({
               onClick={onToggleCompact}
               aria-pressed={compact}
               className={
-                "inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium leading-none shadow-sm " +
+                "inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium leading-none shadow-xs " +
                 (compact
                   ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
                   : "border-slate-300 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800")
@@ -140,7 +140,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenConfig}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium leading-none shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium leading-none shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
             title="Edit repository configuration"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -150,7 +150,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium leading-none shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium leading-none shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
             title={viewer ? `Signed in as ${viewer}` : "Configure token"}
           >
             <Settings className="h-3.5 w-3.5" />

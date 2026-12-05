@@ -4,7 +4,7 @@ Target: **https://github-radar.vindshoej.dk/**. The owner selected existing Simp
 
 ## Runtime and existing automation
 
-- React 19 + TypeScript, built with Vite 5. `npm run build` typechecks and produces `dist/`.
+- React 19 + TypeScript, built with Vite 8 and Tailwind CSS 4. `npm run build` typechecks and produces `dist/`.
 - No backend, database, server-side secrets, or Node.js runtime is needed on the host. Node.js 24 is used only for tests/builds; `.nvmrc` matches CI and the existing TypeScript test command.
 - The browser calls GitHub directly. Each user's PAT and configuration stay in that browser's localStorage. Never place a PAT in CI, a `VITE_*` variable, the bundled config, or an uploaded file.
 - The existing `codex-review.yml` is an optional PR review workflow. It remains separate from build/test/deployment.

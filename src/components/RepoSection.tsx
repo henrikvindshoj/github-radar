@@ -60,7 +60,7 @@ export function RepoSection({ entry, filters, viewer, isIgnored, onToggleIgnore 
       {progress?.countError && <p className="text-xs text-slate-500">{progress.countError}</p>}
       {query.isError && (
         <div className="card p-4 flex items-start gap-2 border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40">
-          <AlertOctagon className="h-4 w-4 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" />
+          <AlertOctagon className="h-4 w-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
           <div className="text-sm text-red-700 dark:text-red-300">
             <p className="font-medium">Failed to load PRs</p>
             <p className="text-xs mt-0.5">{query.error?.message}</p>

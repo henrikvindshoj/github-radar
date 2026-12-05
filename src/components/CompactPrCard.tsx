@@ -36,7 +36,7 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
       }
     >
       <div
-        className={`w-1 flex-shrink-0 ${statusColorClass(status.overall)}`}
+        className={`w-1 shrink-0 ${statusColorClass(status.overall)}`}
         title={statusLabel(status.overall)}
         aria-label={statusLabel(status.overall)}
       />
@@ -47,11 +47,11 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
             <img
               src={pr.author.avatarUrl}
               alt={pr.author.login}
-              className="h-5 w-5 flex-shrink-0 rounded-full"
+              className="h-5 w-5 shrink-0 rounded-full"
               loading="lazy"
             />
           ) : (
-            <div className="h-5 w-5 flex-shrink-0 rounded-full bg-slate-200 dark:bg-slate-700" />
+            <div className="h-5 w-5 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700" />
           )}
           <a
             href={pr.url}
@@ -65,7 +65,7 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
           </a>
           {status.readyToMerge && (
             <span
-              className="pill flex-shrink-0 bg-emerald-50 px-1.5 py-0 text-xs text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+              className="pill shrink-0 bg-emerald-50 px-1.5 py-0 text-xs text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
               title="Approved, checks passing and mergeable"
             >
               <GitMerge className="h-3 w-3" />
@@ -74,7 +74,7 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
           )}
           {isNew && (
             <span
-              className="pill flex-shrink-0 bg-sky-100 px-1.5 py-0 text-xs text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+              className="pill shrink-0 bg-sky-100 px-1.5 py-0 text-xs text-sky-700 dark:bg-sky-950 dark:text-sky-300"
               title={`Opened ${opened}`}
             >
               <Sparkles className="h-3 w-3" />
@@ -82,7 +82,7 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
             </span>
           )}
           {pr.isDraft && (
-            <span className="pill flex-shrink-0 bg-slate-100 px-1.5 py-0 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className="pill shrink-0 bg-slate-100 px-1.5 py-0 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
               Draft
             </span>
           )}
@@ -92,7 +92,7 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
             aria-pressed={ignored}
             aria-label={ignored ? "Stop ignoring this pull request" : "Ignore this pull request"}
             title={ignored ? "Stop ignoring this pull request" : "Hide this pull request from the board"}
-            className="flex-shrink-0 rounded p-0.5 text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-slate-700 focus:opacity-100 group-hover/card:opacity-100 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="shrink-0 rounded-sm p-0.5 text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-slate-700 focus:opacity-100 group-hover/card:opacity-100 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             {ignored ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           </button>
@@ -100,23 +100,23 @@ export function CompactPrCard({ item, onToggleIgnore }: CompactPrCardProps) {
 
         <div className="mt-1 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-            <span className="max-w-[55%] flex-shrink-0 truncate font-mono" title={`${repo.owner}/${repo.name}`}>
+            <span className="max-w-[55%] shrink-0 truncate font-mono" title={`${repo.owner}/${repo.name}`}>
               {repo.name}
               <span className="text-slate-400 dark:text-slate-500"> #{pr.number}</span>
             </span>
             <span
-              className="flex-shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+              className="shrink-0 rounded-sm bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300"
               title={`Group: ${group}`}
             >
               {group}
             </span>
             <span aria-hidden>&middot;</span>
-            <span className="flex-shrink-0" title={`Opened ${opened} \u00b7 updated ${updated}`}>
+            <span className="shrink-0" title={`Opened ${opened} \u00b7 updated ${updated}`}>
               {age}
             </span>
           </div>
 
-          <span className="flex flex-shrink-0 items-center gap-1.5">
+          <span className="flex shrink-0 items-center gap-1.5">
             <span title={checksLabel(status.checks)} aria-label={checksLabel(status.checks)}>
               <CheckIcon state={status.checks} />
             </span>

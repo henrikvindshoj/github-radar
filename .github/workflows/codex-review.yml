@@ -15,6 +15,7 @@ jobs:
   review:
     if: >-
       vars.CODEX_EXTERNAL_REVIEW_OPT_IN == 'true' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -34,7 +35,7 @@ jobs:
           fi
 
       - name: Check out PR head
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -111,7 +112,7 @@ jobs:
 
       - name: Review changes with Codex
         id: codex
-        uses: openai/codex-action@bdf19a4a223ec2549a3e2274a0cf61556bc07675 # v1
+        uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec # v1.14
         with:
           openai-api-key: ${{ secrets.OPENAI_API_KEY_PR_REVIEW }}
           permission-profile: ":read-only"
@@ -141,7 +142,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Publish review comment
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           CODEX_FEEDBACK: ${{ needs.review.outputs.feedback }}
         with:

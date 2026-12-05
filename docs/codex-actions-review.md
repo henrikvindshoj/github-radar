@@ -30,8 +30,9 @@ from ChatGPT subscriptions. Configure a project budget and usage alerts.
 
 ## Scope and permissions
 
-- Fork PRs and drafts are skipped. The Codex action also requires the triggering
-  user to have repository write access by default; bot bypasses are not enabled.
+- Fork PRs, drafts, and Dependabot PRs are skipped. Dependabot PRs still run the
+  build and tests. The Codex action also requires the triggering user to have
+  repository write access by default; bot bypasses are not enabled.
 - The review job has `contents: read`, uses a read-only Codex permission
   profile under a dedicated `codex-review` user without sudo access, and does not install or run project dependencies.
 - Before Codex runs, the workflow generates a diff with zero lines of surrounding
@@ -64,5 +65,5 @@ from ChatGPT subscriptions. Configure a project budget and usage alerts.
 A missing-key error means the repository secret must be added. API authentication,
 quota, or model-access errors appear in the review job logs. If posting fails with
 a permissions error, check repository and organization Actions policies. If a
-review is skipped, check draft status, whether the head is a fork, and the
-triggering user's repository access.
+review is skipped, check draft status, whether the author is Dependabot or the
+head is a fork, and the triggering user's repository access.

@@ -43,7 +43,7 @@ export function RefreshControl({ isFetching, onRefresh }: RefreshControlProps) {
       <button
         type="button"
         onClick={onRefresh}
-        className="inline-flex h-7 items-center justify-center gap-1 rounded-l-md border border-r-0 border-slate-300 bg-white px-2.5 text-xs font-medium leading-none shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+        className="inline-flex h-7 items-center justify-center gap-1 rounded-l-md border border-r-0 border-slate-300 bg-white px-2.5 text-xs font-medium leading-none shadow-xs hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
         title="Queue a refresh of all visible repositories"
         aria-label="Refresh now"
       >
@@ -58,7 +58,7 @@ export function RefreshControl({ isFetching, onRefresh }: RefreshControlProps) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="inline-flex h-7 items-center gap-1 rounded-r-md border border-slate-300 bg-white px-2 text-xs font-medium leading-none shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+        className="inline-flex h-7 items-center gap-1 rounded-r-md border border-slate-300 bg-white px-2 text-xs font-medium leading-none shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
         title={
           value === null
             ? "Auto-refresh is off"
