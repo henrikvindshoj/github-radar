@@ -3,8 +3,9 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "cron"
+      cronjob: "15 5 * * *"
+      timezone: "Europe/Copenhagen"
     open-pull-requests-limit: 5
     groups:
       vite:
@@ -23,6 +24,7 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "cron"
+      cronjob: "15 5 * * *"
+      timezone: "Europe/Copenhagen"
     open-pull-requests-limit: 5
