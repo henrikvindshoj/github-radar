@@ -146,6 +146,7 @@ def main(check_build=False):
     if check_build:
         print("Build file validation passed; no credentials or network access required.")
         return
+    print("Checking deployment settings", flush=True)
     username = os.environ.get("SIMPLY_FTP_USERNAME", "")
     ftp_password = os.environ.get("SIMPLY_FTP_PASSWORD", "")
     if not username or not ftp_password:
@@ -155,17 +156,25 @@ def main(check_build=False):
     if environment == "PROD":
         # A later TEST deployment may have replaced what the reviewer saw.
         _, test_url = deployment_target("TEST", "/test-github-radar")
+        print("Checking the approved TEST build", flush=True)
         if fetch_index(test_url) != (root / "index.html").read_bytes():
             raise ValueError("TEST no longer serves this build.")
     # Refuse to upload while the intended public hostname has invalid HTTPS.
+    print("Checking public HTTPS and content security policy", flush=True)
     fetch_index(site_url)
     with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
+        print("Opening FTPS connection", flush=True)
         ftp.connect("ftp.simply.com", 21)
+        print("Authenticating with Simply.com", flush=True)
         ftp.login(username, ftp_password)
+        print("Securing the data channel", flush=True)
         ftp.prot_p()  # Encrypt the data connection as well as credentials.
         ftp.set_pasv(True)
+        print("Verifying the folder via HTTPS probe", flush=True)
         verify_target_mapping(ftp, target, site_url)
+        print("Uploading build and verifying FTPS copy", flush=True)
         upload_build(ftp, root, target, files)
+    print("Verifying published HTML over HTTPS", flush=True)
     if hashlib.sha256(fetch_index(site_url)).digest() != hashlib.sha256((root / "index.html").read_bytes()).digest():
         raise ValueError("The public HTTPS site does not match the deployed build.")
     print("Deployed and verified the tested build at " + site_url)
@@ -179,7 +188,7 @@ if __name__ == "__main__":
     except ContentSecurityPolicyError as error:
         print(f"Deployment failed. {error}", file=sys.stderr)
         sys.exit(1)
-    except Exception:
+    except Exception as error:
         # Provider errors can contain account details. Never log exception bodies.
-        print("Deployment failed. Check deployment settings, the dedicated folder, FTPS access, and HTTPS. No credential details were logged.", file=sys.stderr)
+        print(f"Deployment failed ({type(error).__name__}). Check the last step above.", file=sys.stderr)
         sys.exit(1)
