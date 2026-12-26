@@ -13,19 +13,17 @@ import urllib.request
 import uuid
 
 
-SITE_URL = "https://github-radar.vindshoej.dk/"
+SITES = {
+    "TEST": "test-github-radar",
+    "PROD": "github-radar",
+}
 
 
-def remote_directory(value):
-    # Require an explicit, dedicated folder, never the main website or FTP root.
-    parts = value.strip("/").split("/")
-    if (
-        not value.startswith("/")
-        or parts[-1] != "github-radar"
-        or any(not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", p) for p in parts)
-    ):
-        raise ValueError("Set SIMPLY_REMOTE_DIR to the existing dedicated /.../github-radar folder.")
-    return "/" + "/".join(parts)
+def deployment_target(environment, directory):
+    folder = SITES.get(environment)
+    if not folder or directory not in ("/" + folder, "/" + folder + "/"):
+        raise ValueError("Check RADAR_TARGET and SIMPLY_REMOTE_DIR.")
+    return "/" + folder, f"https://{folder}.vindshoej.dk/"
 
 
 def build_files(root):
@@ -71,8 +69,8 @@ def verify_content_security_policy(headers):
         )
 
 
-def fetch_public_file(relative="", *, require_csp=False):
-    expected_url = SITE_URL + relative
+def fetch_public_file(site_url, relative="", *, require_csp=False):
+    expected_url = site_url + relative
     request = urllib.request.Request(
         expected_url + "?deployment=" + uuid.uuid4().hex,
         headers={"Cache-Control": "no-cache"},
@@ -88,17 +86,17 @@ def fetch_public_file(relative="", *, require_csp=False):
         return response.read()
 
 
-def fetch_index():
-    return fetch_public_file(require_csp=True)
+def fetch_index(site_url):
+    return fetch_public_file(site_url, require_csp=True)
 
 
-def verify_target_mapping(ftp, target):
+def verify_target_mapping(ftp, target, site_url):
     ftp.cwd(target)
     probe = "radar-target-check-" + uuid.uuid4().hex + ".txt"
     content = uuid.uuid4().hex.encode("ascii")
     try:
         ftp.storbinary("STOR " + probe, io.BytesIO(content))
-        if fetch_public_file(probe) != content:
+        if fetch_public_file(site_url, probe) != content:
             raise ValueError("The FTP folder does not map to the intended HTTPS hostname.")
     finally:
         # Only this new random probe is removed; no live build is touched.
@@ -151,20 +149,26 @@ def main(check_build=False):
     username = os.environ.get("SIMPLY_FTP_USERNAME", "")
     ftp_password = os.environ.get("SIMPLY_FTP_PASSWORD", "")
     if not username or not ftp_password:
-        raise ValueError("Configure the production environment FTPS secrets before deployment.")
-    target = remote_directory(os.environ.get("SIMPLY_REMOTE_DIR", ""))
+        raise ValueError("Configure the deployment environment FTPS secrets before deployment.")
+    environment = os.environ.get("RADAR_TARGET")
+    target, site_url = deployment_target(environment, os.environ.get("SIMPLY_REMOTE_DIR"))
+    if environment == "PROD":
+        # A later TEST deployment may have replaced what the reviewer saw.
+        _, test_url = deployment_target("TEST", "/test-github-radar")
+        if fetch_index(test_url) != (root / "index.html").read_bytes():
+            raise ValueError("TEST no longer serves this build.")
     # Refuse to upload while the intended public hostname has invalid HTTPS.
-    fetch_index()
+    fetch_index(site_url)
     with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
         ftp.connect("ftp.simply.com", 21)
         ftp.login(username, ftp_password)
         ftp.prot_p()  # Encrypt the data connection as well as credentials.
         ftp.set_pasv(True)
-        verify_target_mapping(ftp, target)
+        verify_target_mapping(ftp, target, site_url)
         upload_build(ftp, root, target, files)
-    if hashlib.sha256(fetch_index()).digest() != hashlib.sha256((root / "index.html").read_bytes()).digest():
+    if hashlib.sha256(fetch_index(site_url)).digest() != hashlib.sha256((root / "index.html").read_bytes()).digest():
         raise ValueError("The public HTTPS site does not match the deployed build.")
-    print("Deployed and verified the tested build at " + SITE_URL)
+    print("Deployed and verified the tested build at " + site_url)
 
 
 if __name__ == "__main__":
@@ -177,5 +181,5 @@ if __name__ == "__main__":
         sys.exit(1)
     except Exception:
         # Provider errors can contain account details. Never log exception bodies.
-        print("Deployment failed. Check production settings, the dedicated folder, FTPS access, and HTTPS. No credential details were logged.", file=sys.stderr)
+        print("Deployment failed. Check deployment settings, the dedicated folder, FTPS access, and HTTPS. No credential details were logged.", file=sys.stderr)
         sys.exit(1)
