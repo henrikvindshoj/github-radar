@@ -151,7 +151,7 @@ The list is truncated to everything **up to and including the first run that rea
 
 ## CI and deployment
 
-[CI and deploy](.github/workflows/ci.yml) runs the existing unit tests, deployment safeguards, and production build on pull requests to `main` and pushes to `main`. Successful main builds retain only `dist/` as a short-lived Actions artifact. Once explicitly enabled, main builds deploy the public site to Simply.com over verified FTPS. See the [deployment guide](docs/deployment.md) for the one-time hosting, DNS, HTTPS, and credential setup.
+[CI and deploy](.github/workflows/ci.yml) runs the existing unit tests, deployment safeguards, and production build on pull requests to `main` and pushes to `main`. Successful main builds retain only `dist/` as a short-lived Actions artifact. When enabled, main builds deploy to [TEST](https://test-github-radar.vindshoej.dk/). Verify the site, then choose **Review deployments → production → Approve and deploy** in the same run to promote that artifact to [PROD](https://github-radar.vindshoej.dk/). See the [deployment guide](docs/deployment.md) for the one-time hosting, DNS, HTTPS, and credential setup.
 
 ## Architecture
 

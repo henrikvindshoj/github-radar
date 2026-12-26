@@ -10,14 +10,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-deploy-${{ github.ref }}
-  # Never interrupt an in-progress main deployment when another push arrives.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   build-and-test:
     name: Build and test
+    concurrency:
+      group: radar-build-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -48,6 +48,7 @@ jobs:
         run: python3 scripts/deploy_simply.py --check-build
 
       - name: Save main build
+        id: upload
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -57,8 +58,8 @@ jobs:
           retention-days: 7
           overwrite: true # Allow full reruns to replace this run's artifact.
 
-  deploy:
-    name: Deploy to Simply.com
+  deploy-test:
+    name: Deploy to TEST
     needs: build-and-test
     if: >-
       github.ref == 'refs/heads/main' &&
@@ -67,9 +68,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
-      name: production
-      url: https://github-radar.vindshoej.dk
-    steps:
+      name: TEST
+      url: https://test-github-radar.vindshoej.dk
+    concurrency:
+      group: radar-test
+      cancel-in-progress: false
+    env:
+      RADAR_TARGET: TEST
+    steps: &deploy
       - name: Check out deployment script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,7 +84,7 @@ jobs:
       - name: Download this run's tested main build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: github-radar-${{ github.sha }}
+          artifact-ids: ${{ needs.build-and-test.outputs.artifact }}
           path: dist/
 
       - name: Refuse an outdated main build
@@ -97,3 +103,20 @@ jobs:
           SIMPLY_FTP_PASSWORD: ${{ secrets.SIMPLY_FTP_PASSWORD }}
           SIMPLY_REMOTE_DIR: ${{ vars.SIMPLY_REMOTE_DIR }}
         run: python3 scripts/deploy_simply.py
+
+  deploy-prod:
+    name: Deploy to PROD
+    needs: [build-and-test, deploy-test]
+    if: vars.SIMPLY_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Required reviewer configured on this existing environment in GitHub Settings.
+    environment:
+      name: production
+      url: https://github-radar.vindshoej.dk
+    concurrency:
+      group: radar-prod
+      cancel-in-progress: false
+    env:
+      RADAR_TARGET: PROD
+    steps: *deploy
